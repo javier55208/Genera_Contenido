@@ -148,6 +148,7 @@ def create_app(modelo_nlp=None, clasificador=None, cargar_por_defecto=True, logs
 
     def _respuesta_agente(resultado):
         g.componentes = resultado['componentes']
+        g.estado = resultado.get('estado')
         pv = resultado.get('prediccion_visual')
         if pv:
             g.clase, g.probabilidad = pv['clase'], pv['probabilidad']
@@ -178,6 +179,7 @@ def create_app(modelo_nlp=None, clasificador=None, cargar_por_defecto=True, logs
             'codigo': resp.status_code,
             'latencia_ms': latencia,
             'componentes': g.get('componentes', []),
+            'estado': g.get('estado'),
             'clase': g.get('clase'),
             'probabilidad': g.get('probabilidad'),
             'sesion': sesion[:8] if sesion else None,
