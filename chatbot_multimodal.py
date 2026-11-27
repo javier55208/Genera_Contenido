@@ -78,16 +78,32 @@ class ChatbotMultimodal(ChatbotHibrido):
             return 'Indica una ruta: imagen "C:\\ruta\\portada.jpg".'
         try:
             clase_cnn = self.clasificador.predecir(Path(str(ruta).strip().strip('"')))
+        except (FileNotFoundError, ValueError, OSError, RuntimeError) as exc:
+            return f'No se pudo clasificar la imagen: {exc}. La solicitud no cambio.'
+        return self.proponer_categoria_visual(clase_cnn)
+
+    def proponer_categoria_visual(self, clase_cnn):
+        """Convierte la clase de la CNN en una propuesta pendiente de confirmacion humana.
+
+        No asigna la categoria: queda como categoria_visual_pendiente hasta que el usuario responda.
+        """
+        try:
             categoria = CLASE_VISUAL_A_CHAT[clase_cnn]
         except KeyError:
             return 'La CNN devolvio una categoria no reconocida. No se modifico la solicitud.'
-        except (FileNotFoundError, ValueError, OSError, RuntimeError) as exc:
-            return f'No se pudo clasificar la imagen: {exc}. La solicitud no cambio.'
         self.categoria_visual_pendiente = categoria
         self.activo = True
         self.estado = 'captura'
         return (f'La CNN sugiere la categoria {categoria} (etiqueta visual: {clase_cnn}). '
                 'Es una estimacion, no una confirmacion. ¿Es correcta? Responde si o no.')
+
+    def pedir_categoria_manual(self):
+        """Usado cuando la confianza de la CNN es baja: no propone categoria, la pide al usuario."""
+        self.categoria_visual_pendiente = None
+        self.esperando_correccion_visual = True
+        self.activo = True
+        self.estado = 'captura'
+        return 'Indica la categoria correcta: MANGAS, DC, MARVEL u OTROS.'
 
     def responder(self, mensaje):
         if not isinstance(mensaje, str) or not mensaje.strip():

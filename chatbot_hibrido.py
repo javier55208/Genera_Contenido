@@ -5,12 +5,14 @@ Se utiliza solo como respaldo para algunas intenciones no reconocidas.
 Modelo academicamente exploratorio (accuracy inicial 60% en dataset sintetico).
 """
 from pathlib import Path
+import os
 import sys
 
 from chatbot import Chatbot, intencion, normalizar
 
 ROOT = Path(__file__).resolve().parent
 NLP_DIR = ROOT / "nlp"
+# Ruta por defecto; se puede sobrescribir con la variable de entorno GENERA_MODELO_SVM.
 MODEL_PATH = NLP_DIR / "resultados" / "modelo_intenciones_svm.joblib"
 
 
@@ -25,7 +27,8 @@ class ChatbotHibrido(Chatbot):
             if str(NLP_DIR) not in sys.path:
                 sys.path.insert(0, str(NLP_DIR))
             import preprocesamiento  # noqa: F401
-            modelo = joblib.load(MODEL_PATH)  # Cargar solo el artefacto local confiable.
+            ruta_modelo = Path(os.environ.get("GENERA_MODELO_SVM", MODEL_PATH))
+            modelo = joblib.load(ruta_modelo)  # Cargar solo el artefacto local confiable.
         self.modelo_nlp = modelo
         self.ultima_prediccion_svm = None
 

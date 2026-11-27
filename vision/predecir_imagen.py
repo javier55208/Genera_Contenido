@@ -7,6 +7,7 @@ from pathlib import Path
 
 CLASES_ESPERADAS = ('MANGAS', 'DC_COMICS', 'MARVEL_COMICS')
 EXTENSIONES_PERMITIDAS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
+FORMATOS_PERMITIDOS = {'JPEG', 'PNG', 'WEBP', 'BMP'}  # Formato real detectado por PIL, no la extension
 
 
 class ClasificadorPortadas:
@@ -42,21 +43,39 @@ class ClasificadorPortadas:
         self.clases = clases
 
     def predecir(self, ruta_imagen):
+        """Envoltura de compatibilidad: devuelve solo la clase (argmax)."""
         ruta = Path(ruta_imagen).expanduser()
         if not ruta.is_file():
             raise FileNotFoundError(f'No se encuentra la imagen: {ruta}')
         if ruta.suffix.lower() not in EXTENSIONES_PERMITIDAS:
             raise ValueError('Formato no admitido: usa JPG, JPEG, PNG, WEBP o BMP.')
-        self.cargar()
-        import torch
+        return self.predecir_detalle(ruta.read_bytes())['clase']
+
+    def predecir_detalle(self, imagen):
+        """Acepta bytes o PIL.Image. Devuelve {'clase': str, 'probabilidades': {clase: float}} con softmax.
+
+        Las imagenes se procesan solo en memoria; no se escribe nada en disco.
+        """
+        import io
         from PIL import Image, ImageOps, UnidentifiedImageError
         try:
-            with Image.open(ruta) as im:
-                imagen = ImageOps.exif_transpose(im).convert('RGB')
-                tensor = self.transformacion(imagen).unsqueeze(0)
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
+            if isinstance(imagen, (bytes, bytearray)):
+                with Image.open(io.BytesIO(bytes(imagen))) as im:
+                    if im.format not in FORMATOS_PERMITIDOS:
+                        raise ValueError('Formato no admitido: usa JPG, PNG, WEBP o BMP.')
+                    imagen_rgb = ImageOps.exif_transpose(im).convert('RGB')
+            elif isinstance(imagen, Image.Image):
+                imagen_rgb = ImageOps.exif_transpose(imagen).convert('RGB')
+            else:
+                raise ValueError('Entrada no admitida: se esperan bytes o PIL.Image.')
+        except (UnidentifiedImageError, OSError) as exc:
             raise ValueError('No se pudo leer la imagen; verifica que no este danada.') from exc
+        self.cargar()
+        import torch
+        tensor = self.transformacion(imagen_rgb).unsqueeze(0)
         with torch.inference_mode():
             logits = self.modelo(tensor)
-            indice = int(logits.argmax(dim=1).item())
-        return self.clases[indice]
+            probabilidades_tensor = torch.softmax(logits, dim=1)[0]
+        probabilidades = {clase: float(p) for clase, p in zip(self.clases, probabilidades_tensor.tolist())}
+        clase = max(probabilidades, key=probabilidades.get)
+        return {'clase': clase, 'probabilidades': probabilidades}

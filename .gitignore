@@ -15,5 +15,8 @@ __pycache__/
 /vision/resultados/particion_visual.csv
 /vision/resultados/cnn/
 
+# Logs de la API y discrepancias (pueden contener sesiones y datos de uso)
+/logs/
+
 # Copias con sufijo "Copy" (con espacio o guion antes)
 *[ -][Cc]opy*
