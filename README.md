@@ -1,5 +1,41 @@
 # Asistente de publicidad — Proyecto incremental de Maestria en IA
 
+## Proyecto final: Clasificador de portadas y asistente de solicitudes
+
+Asistente para una tienda de cómics y mangas. Una CNN (EfficientNet-B0) sugiere la categoría de una portada (MANGAS, DC o MARVEL), un chatbot de reglas con apoyo de SVM conduce la solicitud (categoría, precio y confirmación), y un agente coordinador híbrido organiza el plan de cuatro pasos. **La CNN solo sugiere: el usuario confirma o corrige.** No genera anuncios ni modifica WooCommerce.
+
+**Aplicación publicada (rama `proyecto-final`):**
+- Interfaz (Streamlit Community Cloud): https://generacontenido-xzx9g7hfcpa23ftwqn8sum.streamlit.app
+- API REST (Flask con gunicorn, Hugging Face Spaces): https://javier55208-gencontent.hf.space  (`GET /health`; las demás rutas requieren la cabecera `X-API-Key`)
+
+**Arquitectura:**
+
+```text
+Usuario -> Streamlit (app.py, sin modelos)
+             -> API Flask (api.py): sesiones, validacion, errores, logs, /metricas
+                  -> AgenteCoordinador (agente.py): plan de 4 pasos, cancelacion, discrepancias CNN/usuario
+                       -> ChatbotMultimodal (reglas + SVM) y CNN EfficientNet-B0 (predecir_detalle)
+```
+
+**Pruebas:** 104 pruebas automatizadas (`test_*.py`) y 12 escenarios funcionales contra la API (`pruebas_funcionales.py`). Métricas de uso y de clasificación en `analizar_metricas.py`.
+
+**Ejecutar en local (PowerShell, raíz del proyecto):**
+
+```powershell
+python -m pip install -r requirements-local.txt
+python api.py                                              # API en http://127.0.0.1:5000
+python -m streamlit run app.py --server.headless true      # interfaz en http://localhost:8501
+python -m unittest -v test_agente.py test_api.py test_app.py
+```
+
+Variables opcionales: `GENERA_API_KEY` (clave de la API), `GENERA_API_URL` (URL de la API para la interfaz).
+
+**Despliegue:** la API va en un contenedor (`Dockerfile`, `requirements-deploy.txt`, torch CPU). Los pesos del modelo no están en este repositorio: se subieron al Space de Hugging Face. La interfaz necesita en Streamlit los secretos `API_URL` y `GENERA_API_KEY`; nunca se guardan en el código.
+
+**Límites conocidos:** los datos del chatbot son sintéticos; la CNN distingue solo tres clases y su confianza no está calibrada (umbral desactivado en 0,0); el servicio gratuito se suspende por inactividad.
+
+## Avance 2 (historial del repositorio)
+
 Este repositorio **continua el Avance 1** y suma los experimentos del **Avance 2** sobre la misma raiz. El chatbot de reglas sigue funcionando de forma autonoma; el SVM es un complemento experimental opcional, no lo reemplaza.
 
 ## Estado de funcionalidades
