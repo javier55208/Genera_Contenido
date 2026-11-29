@@ -153,17 +153,13 @@ def formatear_md(res: dict) -> str:
         '## Solicitudes', '',
         f"- Solicitudes completadas (confirmacion final): {s['solicitudes_completadas']}",
         f"- Sesiones con actividad: {s['sesiones_con_actividad']}",
-        f"- Registros anteriores al campo de estado (no cuentan para completadas): {s['registros_sin_estado_anteriores_al_ajuste']}", '',
+        f"- Registros sin estado del agente (crear o borrar sesion, errores de validacion; no cuentan para completadas): {s['registros_sin_estado_anteriores_al_ajuste']}", '',
         '## Discrepancias CNN/usuario', '',
         f"- Discrepancias: {d['discrepancias_cnn_usuario']}",
         f"- Correcciones por solicitud completada: {d['correcciones_por_solicitud'] if d['correcciones_por_solicitud'] is not None else 'sin solicitudes completadas'}",
         f"- Probabilidad media de la CNN en discrepancias: {d['probabilidad_media_en_discrepancias'] if d['probabilidad_media_en_discrepancias'] is not None else 'sin datos'}",
         f"- Alcance: {d['alcance']}",
     ]
-    if s['registros_sin_estado_anteriores_al_ajuste']:
-        lineas.append('- Advertencia: el log incluye ejecuciones anteriores al campo de estado. Las discrepancias '
-                      'de esas ejecuciones no tienen solicitud completada asociada, por lo que el cociente por '
-                      'solicitud esta sobrestimado y es solo orientativo.')
     lineas += ['',
         '## API', '',
         f"- Peticiones: {a['peticiones_total']}; errores: {a['errores_total']}; tasa de errores: {a['tasa_errores'] if a['tasa_errores'] is not None else 'sin datos'}",

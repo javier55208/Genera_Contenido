@@ -107,7 +107,13 @@ def _cargar_cnn():
 def create_app(modelo_nlp=None, clasificador=None, cargar_por_defecto=True, logs_dir=None,
                api_key=None, tiempo_sesion=TIEMPO_SESION_SEG, max_sesiones=MAX_SESIONES,
                reloj=time.monotonic):
-    """Crea la aplicacion. Con cargar_por_defecto=False, un modelo None queda 'no disponible' (pruebas)."""
+    """Crea la aplicacion. Con cargar_por_defecto=False, un modelo None queda 'no disponible' (pruebas).
+
+    Si api_key no se pasa, se toma de la variable GENERA_API_KEY (necesario en el servidor, donde
+    gunicorn llama a create_app() sin argumentos).
+    """
+    if api_key is None:
+        api_key = os.environ.get('GENERA_API_KEY') or None
     app = Flask(__name__)
     app.config['MAX_CONTENT_LENGTH'] = LIMITE_IMAGEN_BYTES
 

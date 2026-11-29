@@ -27,7 +27,7 @@ NOMBRE_PASO = {
     'confirmacion_final': 'Confirmación final',
 }
 
-st.set_page_config(page_title='Clasificador de portadas', page_icon='🗂️', layout='wide')
+st.set_page_config(page_title='Asistente de portadas', page_icon='💥', layout='wide')
 
 
 class ErrorAPI(Exception):
@@ -45,11 +45,21 @@ def url_api():
     return os.environ.get('GENERA_API_URL', API_URL_DEFECTO)
 
 
+def clave_api():
+    """Clave de la API: primero st.secrets (Streamlit Cloud), luego la variable GENERA_API_KEY (local)."""
+    try:
+        if 'GENERA_API_KEY' in st.secrets:
+            return str(st.secrets['GENERA_API_KEY'])
+    except Exception:
+        pass
+    return os.environ.get('GENERA_API_KEY')
+
+
 def llamar(metodo, ruta, **kwargs):
     """Una llamada a la API con timeout. Convierte cualquier fallo en ErrorAPI con mensaje para el usuario."""
     base = url_api().rstrip('/')
     cabeceras = {}
-    clave = os.environ.get('GENERA_API_KEY')
+    clave = clave_api()
     if clave:
         cabeceras['X-API-Key'] = clave
     try:
@@ -123,7 +133,7 @@ def botones_del_estado(ultima):
     if not ultima:
         return []
     if ultima['estado'] == 'finalizado':
-        return [('Nueva solicitud', None)]
+        return [('Otra portada, por favor', None)]
     plan = {p['paso']: p['estado'] for p in ultima['plan']}
     botones = []
     if plan.get('confirmar_categoria') == 'en_curso' or plan.get('confirmacion_final') == 'en_curso':
@@ -132,7 +142,7 @@ def botones_del_estado(ultima):
         botones.append(('Cancelar', 'cancelar'))
     elif st.session_state['historial']:
         # Solicitud cancelada o sin pasos activos: ofrecer empezar de cero.
-        botones.append(('Nueva solicitud', None))
+        botones.append(('Otra portada, por favor', None))
     return botones
 
 
@@ -145,7 +155,7 @@ def leer_metricas(ruta):
 
 
 def barra_probabilidades(prediccion):
-    st.info('Estimación de la CNN, no una confirmación. Tú decides la categoría.')
+    st.info('Esta es una sugerencia de nuestro lector de portadas. Tú decides la categoría.')
     for clase, p in sorted(prediccion['probabilidades'].items(), key=lambda kv: -kv[1]):
         st.progress(float(p), text=f'{clase}: {p:.0%}')
 
@@ -159,50 +169,50 @@ st.session_state.setdefault('version_subida', 0)
 
 # ---------- barra lateral ----------
 with st.sidebar:
-    st.header('Estado')
+    st.header('¿Todo listo?')
     try:
         salud = llamar('GET', '/health')
         if salud['estado'] == 'ok':
-            st.success('API en línea. Modelos cargados.')
+            st.success('API en línea. ¡Todo listo para revisar tu portada!')
         else:
             st.warning(f'API en línea con modelos degradados: {salud["modelos"]}')
     except ErrorAPI as e:
         st.error(str(e))
 
     ultima = st.session_state['ultima']
-    st.subheader('Plan del agente')
+    st.subheader('Tu solicitud, paso a paso')
     if ultima:
         for paso in ultima['plan']:
             st.write(f"{ICONO_PASO[paso['estado']]} {NOMBRE_PASO[paso['paso']]}")
-        st.subheader('Solicitud')
+        st.subheader('Lo que llevas')
         st.write(f"Categoría: **{ultima['solicitud']['categoria'] or '—'}**")
         precio = ultima['solicitud']['precio']
         st.write(f"Precio: **{'$' + format(precio, '.2f') if precio is not None else '—'}**")
     else:
-        st.caption('Aún no hay una solicitud.')
+        st.caption('Todavía no empezaste. Sube una portada para comenzar.')
 
-    st.subheader('Privacidad')
-    st.caption('Las imágenes se procesan solo en memoria del servidor y no se guardan. '
-               'Los registros no incluyen imágenes ni mensajes completos.')
+    st.subheader('Cuidamos tus portadas')
+    st.caption('Tus portadas se revisan al momento y no se guardan. '
+               'Tampoco guardamos tus conversaciones completas.')
 
 # ---------- pestañas ----------
-tab_asistente, tab_acerca = st.tabs(['Asistente', 'Acerca de'])
+tab_asistente, tab_acerca = st.tabs(['Asistente', 'Cómo funciona'])
 
 with tab_asistente:
     col_imagen, col_chat = st.columns([1, 1.3])
 
     with col_imagen:
-        st.subheader('1. Portada')
-        subida = st.file_uploader('Sube una portada', type=TIPOS_IMAGEN,
+        st.subheader('1. Sube tu portada')
+        subida = st.file_uploader('Elige una portada de tu colección', type=TIPOS_IMAGEN,
                                   key=f"subida_{st.session_state['version_subida']}")
         if subida is not None:
             try:
                 st.image(subida, width=260)
             except (UnidentifiedImageError, OSError, ValueError):
                 # La vista previa no puede leer el archivo; el analisis lo rechazara la API (415).
-                st.error('No se puede mostrar este archivo como imagen. Sube un JPG, PNG, WEBP o BMP válido.')
-        if st.button('Analizar portada', disabled=subida is None, type='primary'):
-            with st.spinner('Analizando la portada…'):
+                st.error('Ese archivo no parece una imagen. Prueba con JPG, PNG, WEBP o BMP.')
+        if st.button('¡Revisar portada!', disabled=subida is None, type='primary'):
+            with st.spinner('Revisando la portada…'):
                 try:
                     r = enviar('imagen', nombre=subida.name, contenido=subida.getvalue())
                     st.session_state['ultima'] = r
@@ -213,8 +223,8 @@ with tab_asistente:
             barra_probabilidades(st.session_state['ultima']['prediccion_visual'])
 
     with col_chat:
-        st.subheader('2. Conversación')
-        texto = st.chat_input('Escribe tu mensaje (por ejemplo: MANGAS, precio $199, sí)')
+        st.subheader('2. Platica con el asistente')
+        texto = st.chat_input('Escribe aquí, por ejemplo: MANGAS, precio $199 o sí')
         if texto:
             enviar_texto(texto)
         if st.session_state['aviso']:
@@ -237,9 +247,8 @@ with tab_asistente:
                     col.button(etiqueta, key=f'btn_{mensaje}', on_click=enviar_texto, args=(mensaje,))
 
 with tab_acerca:
-    st.header('Métricas y limitaciones')
-    st.write('Las métricas de clasificación son las de la línea base ya existente '
-             '(no se recalcularon en esta fase).')
+    st.header('Qué tan bien funciona')
+    st.write('Estas cifras salen de las pruebas que hicimos antes de publicar la aplicación.')
     nlp = leer_metricas(METRICAS_NLP)
     cnn = leer_metricas(METRICAS_CNN)
     c1, c2 = st.columns(2)

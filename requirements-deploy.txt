@@ -1,0 +1,11 @@
+# Dependencias de la API dentro del contenedor (Linux, sin Streamlit).
+# torch CPU desde el indice de PyTorch: la version de PyPI para Linux trae CUDA (varios GB).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.0+cpu
+torchvision==0.29.0+cpu
+nltk==3.10.4
+scikit-learn==1.9.1
+joblib==1.6.0
+pillow==13.0.0
+flask==3.1.3
+gunicorn==23.0.0

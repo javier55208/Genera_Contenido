@@ -1,12 +1,5 @@
-# Dependencias del proyecto final (versiones del .venv de la laptop, Python 3.13.7)
-# torch/torchvision: build CPU usado en la laptop (torch 2.14.0+cpu, torchvision 0.29.0+cpu).
-# Si la instalacion de torch falla, usar el indice CPU de PyTorch.
-nltk==3.10.4
-scikit-learn==1.9.1
-joblib==1.6.0
-torch==2.14.0
-torchvision==0.29.0
-pillow==13.0.0
-flask==3.1.3
+﻿# Dependencias de la interfaz Streamlit (Streamlit Community Cloud lee este archivo).
+# La API corre en Hugging Face con requirements-deploy.txt. La lista completa del entorno local esta en requirements-local.txt.
 streamlit==1.67.0
 requests==2.34.2
+pillow==13.0.0

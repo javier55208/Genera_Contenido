@@ -1,0 +1,19 @@
+# Excluir todo lo que no necesita la API dentro del contenedor.
+.venv/
+.git/
+.claude/
+contexto/
+evidencias_pruebas/
+logs/
+Dataset_IA/
+**/__pycache__/
+**/*.pyc
+test_*.py
+pruebas_*.py
+analizar_metricas.py
+app.py
+requirements.txt
+*.md
+*.csv
+*copy*
+*Copy*
